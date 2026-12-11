@@ -50,12 +50,20 @@ internal class FlowingGlassBackdrop(dark: Boolean, settings: FlowSettings) {
     // These brushes live in unit space. The canvas transform changes each frame, not the shaders.
     private val fields = colors.map { Brush.radialGradient(listOf(it, it.copy(alpha = it.alpha * .6f), it.copy(alpha = 0f)), center = Offset.Zero, radius = 1f) }
 
+    // The backdrop and every fallback glass surface sample the same four centers each frame.
+    private val centers = Array(fields.size) { Offset.Zero }
+    private var sampledTime = Long.MIN_VALUE
+
     fun draw(scope: DrawScope, width: Float, height: Float, origin: Offset = Offset.Zero) = with(scope) {
         if (width <= 0f || height <= 0f) return@with
         val time = elapsed
+        if (sampledTime != time) {
+            for (i in centers.indices) centers[i] = flowCenter(i, time)
+            sampledTime = time
+        }
         drawRect(base)
         fields.forEachIndexed { index, brush ->
-            val center = flowCenter(index, time)
+            val center = centers[index]
             withTransform({
                 translate(origin.x + width * center.x, origin.y + height * center.y)
                 scale(width * .86f, height * .78f, Offset.Zero)

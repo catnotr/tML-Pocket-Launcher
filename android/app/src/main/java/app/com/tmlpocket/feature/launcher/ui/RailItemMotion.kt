@@ -50,10 +50,15 @@ internal fun railOffsetY(fraction: Float, index: Int, slot: Rect, railHeight: In
     return start * (1f - FastOutSlowInEasing.transform(fraction))
 }
 
+@Composable
 internal fun Modifier.railEntryLayer(clock: State<Float>?, index: Int, slot: Rect?, railHeight: Int): Modifier {
     if (clock == null || index < 0) return this
+    // During staggered entry, a waiting or finished item has a constant transform.
+    val progress = remember(clock, index) {
+        derivedStateOf(structuralEqualityPolicy()) { railItemFraction(clock.value, index) }
+    }
     return graphicsLayer {
-        val fraction = railItemFraction(clock.value, index)
+        val fraction = progress.value
         translationY = if (slot == null) 0f else railOffsetY(fraction, index, slot, railHeight)
         alpha = if (slot == null || railHeight == 0) 0f else (fraction * 1.8f).coerceAtMost(1f)
     }

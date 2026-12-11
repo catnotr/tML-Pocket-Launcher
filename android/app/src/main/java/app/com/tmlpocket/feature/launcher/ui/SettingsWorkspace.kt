@@ -167,20 +167,27 @@ internal fun SettingsWorkspace(ui: LauncherUi) =
 @Composable
 private fun SettingsSearchResults(ui: LauncherUi, keyword: String, compact: Boolean, onSelect: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val results = hits.filter { hit ->
-        listOf(hit.title, hit.description, ui.t(hit.title), ui.t(hit.description), hit.keywords).any { it.contains(keyword, true) }
+    val translatedHits = remember(ui, ui.language) {
+        hits.map { hit -> hit.copy(section = ui.t(hit.section), title = ui.t(hit.title), description = ui.t(hit.description)) }
+    }
+    val results = hits.indices.filter { index ->
+        val source = hits[index]
+        val translated = translatedHits[index]
+        listOf(source.section, source.title, source.description, source.keywords,
+            translated.section, translated.title, translated.description).any { it.contains(keyword, true) }
     }
     Column(if (compact) Modifier.fillMaxWidth() else Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         SettingsPanel {
             SettingsHeading(ui.t("搜索结果"))
-            results.forEach { hit ->
-                Row(Modifier.fillMaxWidth().clickable { onSelect(hit.section) }.padding(horizontal = 18.dp, vertical = 16.dp),
+            results.forEach { index ->
+                val hit = translatedHits[index]
+                Row(Modifier.fillMaxWidth().clickable { onSelect(hits[index].section) }.padding(horizontal = 18.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(ui.t(hit.title), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text(ui.t(hit.description), fontSize = 11.sp, color = colors.onSurfaceVariant)
+                        Text(hit.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(hit.description, fontSize = 11.sp, color = colors.onSurfaceVariant)
                     }
-                    Text(ui.t(hit.section), fontSize = 11.sp, color = colors.primary)
+                    Text(hit.section, fontSize = 11.sp, color = colors.primary)
                 }
             }
             if (results.isEmpty()) Text(ui.t("未找到匹配的设置项。"), Modifier.padding(18.dp), fontSize = 11.sp)

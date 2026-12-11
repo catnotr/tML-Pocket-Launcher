@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -151,7 +152,12 @@ internal fun SettingsPaneViewport(
     pane: SettingsPaneMotion, requested: String?, motion: Boolean, content: @Composable (String?) -> Unit,
 ) {
     val section = if (motion) pane.section else requested
-    val placement = if (!motion) Modifier else Modifier.layout { measurable, constraints ->
+    val liquid = LocalLauncherSkin.current == "liquid"
+    val placement = if (!motion) Modifier else if (!liquid) Modifier.graphicsLayer {
+        translationX = pane.offsetPx(size.width.roundToInt()).toFloat()
+        alpha = pane.alpha
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    } else Modifier.layout { measurable, constraints ->
         val child = measurable.measure(constraints)
         layout(child.width, child.height) {
             // Place the actual controls and their glass tracking bounds together. Positive X is screen right.
@@ -163,7 +169,7 @@ internal fun SettingsPaneViewport(
     }
     Box(Modifier.fillMaxWidth().clipToBounds()) {
         Box(placement.blockPopupInput(section != requested)) {
-            val glassOpacity = LocalGlassMaterialize.current * if (motion) pane.alpha else 1f
+            val glassOpacity = LocalGlassMaterialize.current * if (liquid && motion) pane.alpha else 1f
             CompositionLocalProvider(LocalGlassMaterialize provides glassOpacity) {
                 key(section) { content(section) }
             }

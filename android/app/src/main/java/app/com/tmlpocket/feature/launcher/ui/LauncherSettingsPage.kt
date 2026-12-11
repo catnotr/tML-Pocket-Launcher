@@ -722,7 +722,18 @@ private fun RuntimeSettings(ui: LauncherUi) {
         .replace("{heap}", recHeapText)
     var editArgs by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("unknown") }
-    LaunchedEffect(ui.state) { status = runCatching { ui.request("system.childProcessLimit").toString() }.getOrDefault("unknown") }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(ui, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            status = try {
+                ui.request("system.childProcessLimit").toString()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                "unknown"
+            }
+        }
+    }
     PerformanceSettings(ui)
     Spacer(Modifier.height(12.dp))
     EngineEffectsSettings(ui)
@@ -1253,7 +1264,7 @@ private fun RendererPluginsRow(
                             } else {
                                 ui.run {
                                     ui.request("renderers.download", params("id" to id))
-                                    ui.notify(ui.t("渲染器插件已就绪") + "：$name")
+                                    ui.notify("渲染器插件已就绪：$name")
                                 }
                             }
                         },
@@ -1407,7 +1418,7 @@ private fun RendererPluginsSheet(
                             SettingAction(ui, "删除") {
                                 ui.run {
                                     ui.request("renderers.delete", params("packageName" to pkg))
-                                    ui.notify(ui.t("已删除渲染器插件") + "：$name")
+                                    ui.notify("已删除渲染器插件：$name")
                                 }
                             }
                         }
@@ -1416,7 +1427,7 @@ private fun RendererPluginsSheet(
                         SettingAction(ui, "下载") {
                             ui.run {
                                 ui.request("renderers.download", params("id" to id))
-                                ui.notify(ui.t("渲染器插件已就绪") + "：$name")
+                                ui.notify("渲染器插件已就绪：$name")
                             }
                         }
                     }

@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
@@ -63,7 +64,15 @@ internal fun GameContentEntry(
     }
     val inFlight by remember(progress) { derivedStateOf { progress.value < 1f } }
     val moving = enabled && !parentMoving && inFlight
-    val move = if (!moving) Modifier else Modifier.clipToBounds().layout { measurable, constraints ->
+    val liquid = LocalLauncherSkin.current == "liquid"
+    val move = if (!moving) Modifier else if (!liquid) Modifier.clipToBounds().graphicsLayer {
+        val fraction = progress.value
+        val remaining = 1f - fraction
+        translationX = if (edge == GameEntryEdge.Right) size.width * remaining else 0f
+        translationY = if (edge == GameEntryEdge.Top) -size.height * remaining else 0f
+        alpha = fraction
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    } else Modifier.clipToBounds().layout { measurable, constraints ->
         val child = measurable.measure(constraints)
         layout(child.width, child.height) {
             val offset = edge.offset(child.width, child.height, progress.value)
@@ -74,7 +83,7 @@ internal fun GameContentEntry(
         }
     }
     Box(modifier.then(move), propagateMinConstraints = true) {
-        val materialize = LocalGlassMaterialize.current * if (moving) progress.value else 1f
+        val materialize = LocalGlassMaterialize.current * if (liquid && moving) progress.value else 1f
         CompositionLocalProvider(
             LocalGameEntryEdge provides edge,
             LocalGamePaneMoving provides (parentMoving || moving),

@@ -84,7 +84,12 @@ internal fun PatchSettingsDialog(ui: LauncherUi, patch: JSONObject, close: () ->
                         supportingText = { Text(field.getInt("min").toString() + " – " + field.getInt("max")) },
                         modifier = Modifier.fillMaxWidth(), enabled = ready, singleLine = true,
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
-                    "choice" -> LibraryChoice(label, values.getString(key), field.getJSONArray("choices").libraryStrings().map { it to it }) { change(key,it) }
+                    "choice" -> {
+                        val choices = field.getJSONArray("choices").libraryStrings().map { value ->
+                            value to if (builtin) ui.t(value) else value
+                        }
+                        LibraryChoice(label, values.getString(key), choices) { change(key, it) }
+                    }
                 }
             }
             if (legacy) OutlinedTextField(arguments, { arguments = it }, label = { Text(ui.t("启动参数（每行一项）")) },

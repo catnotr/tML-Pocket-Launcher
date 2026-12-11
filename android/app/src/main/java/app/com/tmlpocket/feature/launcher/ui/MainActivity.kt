@@ -47,7 +47,11 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 internal fun applyLauncherImmersiveMode(window: android.view.Window) {
@@ -322,8 +326,8 @@ class MainActivity : ComponentActivity() {
             "system.memoryInfo" -> {
                 respond(id, Result.success(controller.systemMemoryJson()))
             }
-            "system.childProcessLimit" -> {
-                val status = if (Build.VERSION.SDK_INT < 31) "unsupported" else {
+            "system.childProcessLimit" -> lifecycleScope.launch {
+                val status = if (Build.VERSION.SDK_INT < 31) "unsupported" else withContext(Dispatchers.IO) {
                     when (runCatching { Settings.Global.getString(contentResolver, "settings_enable_monitor_phantom_procs") }.getOrNull()) {
                         "0", "false" -> "unrestricted"
                         "1", "true" -> "restricted"
